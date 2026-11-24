@@ -278,6 +278,38 @@ T["ACPHandler"]["handles connection errors"] = function()
   h.eq(nil, result.request_returned)
 end
 
+T["ACPHandler"]["stops processing if the chat closes during connection"] = function()
+  local result = child.lua([[
+    local chat = h.setup_chat_buffer({}, {
+      name = "test_acp",
+      config = {
+        name = "test_acp",
+        type = "acp",
+        handlers = { form_messages = function(a, m) return m end }
+      }
+    })
+
+    local ACPHandler = require("codecompanion.interactions.chat.acp.handler")
+    local handler = ACPHandler.new(chat)
+    local conn = mocks_acp.new()
+    conn.connect_and_authenticate = function()
+      chat:close()
+      return true
+    end
+    package.loaded["codecompanion.acp"] = {
+      new = function() return conn end
+    }
+
+    return {
+      connected = handler:ensure_connection(),
+      metadata = _G.codecompanion_chat_metadata[chat.bufnr]
+    }
+  ]])
+
+  h.is_false(result.connected)
+  h.eq(nil, result.metadata)
+end
+
 T["ACPHandler"]["passes the agent's error to on_completed"] = function()
   local result = child.lua([[
     local chat = h.setup_chat_buffer({}, {

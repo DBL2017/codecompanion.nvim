@@ -99,6 +99,10 @@ end
 ---Ensure the ACP connection is authenticated
 ---@return boolean
 function ACPHandler:ensure_connection()
+  if not self.chat:is_active() then
+    return false
+  end
+
   -- If the async init already created the connection, check if it's ready
   if self.chat.acp_connection and self.chat.acp_connection:is_ready() then
     return true
@@ -114,7 +118,7 @@ function ACPHandler:ensure_connection()
 
   local connected = self.chat.acp_connection:connect_and_authenticate()
 
-  if not connected then
+  if not connected or not self.chat:is_active() then
     return false
   end
 
@@ -128,6 +132,10 @@ end
 ---Ensure a session exists on the connection or create one if required
 ---@return boolean success
 function ACPHandler:ensure_session()
+  if not self.chat:is_active() then
+    return false
+  end
+
   local conn = self.chat.acp_connection
   if not conn then
     return false
@@ -138,6 +146,10 @@ function ACPHandler:ensure_session()
   end
 
   if not conn:ensure_session() then
+    return false
+  end
+
+  if not self.chat:is_active() then
     return false
   end
 

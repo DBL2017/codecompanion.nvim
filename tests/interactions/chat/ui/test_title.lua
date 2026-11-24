@@ -132,6 +132,25 @@ T["Title"]["shows a multiline formatter result as one H1 when the buffer opens"]
   h.eq({ "# Review parser", "" }, lines)
 end
 
+T["Title"]["ignores updates after the chat buffer is closed"] = function()
+  local result = child.lua([[
+    _G.chat = h.setup_chat_buffer({ display = { chat = { title = { position = "buffer" } } } })
+    local bufnr = chat.bufnr
+    chat:close()
+
+    local ok = pcall(function()
+      chat:update_metadata()
+      chat:set_title("Late title")
+      require("codecompanion.interactions.chat.ui.title").refresh(chat.ui)
+    end)
+
+    return { ok = ok, metadata = _G.codecompanion_chat_metadata[bufnr] }
+  ]])
+
+  h.is_true(result.ok)
+  h.eq(nil, result.metadata)
+end
+
 T["Title"]["DOES NOT send the H1 to the LLM"] = function()
   local message = child.lua([[
     _G.chat = h.setup_chat_buffer({ display = { chat = { title = { position = "buffer" } } } })

@@ -85,6 +85,10 @@ end
 ---@param ui CodeCompanion.Chat.UI
 ---@return number|nil
 local function get_title_row(ui)
+  if not api.nvim_buf_is_valid(ui.chat_bufnr) then
+    return nil
+  end
+
   local mark = api.nvim_buf_get_extmark_by_id(ui.chat_bufnr, NS_ROW, ROW_MARK, { details = true })
   if mark[1] and not mark[3].invalid then
     return mark[1]
@@ -139,6 +143,10 @@ end
 ---@param ui CodeCompanion.Chat.UI
 ---@return nil
 function M.refresh(ui)
+  if not api.nvim_buf_is_valid(ui.chat_bufnr) then
+    return
+  end
+
   local position = config.display.chat.title.position
   if position == "buffer" then
     return rewrite_title_line(ui)

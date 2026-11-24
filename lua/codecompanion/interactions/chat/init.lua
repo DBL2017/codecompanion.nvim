@@ -391,6 +391,12 @@ Chat.MESSAGE_TYPES = {
   USER_MESSAGE = "user_message",
 }
 
+---Check whether this chat is still registered with a valid buffer
+---@return boolean
+function Chat:is_active()
+  return chats[self.bufnr] == self and api.nvim_buf_is_valid(self.bufnr)
+end
+
 ---Initiate the Tree-sitter parsers used in the chat
 ---@param chat CodeCompanion.Chat
 ---@return boolean
@@ -2049,6 +2055,10 @@ end
 ---Update a global state object that users can access in their config
 ---@return nil
 function Chat:update_metadata()
+  if not self:is_active() then
+    return
+  end
+
   local model
   local config_options
 
@@ -2112,6 +2122,10 @@ end
 ---@return CodeCompanion.Chat
 function Chat:set_title(title)
   assert(type(title) == "string", "title must be a string")
+
+  if not self:is_active() then
+    return self
+  end
 
   self.title = title
   self.ui.title = title
