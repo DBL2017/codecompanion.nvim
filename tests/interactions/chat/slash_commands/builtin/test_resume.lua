@@ -43,6 +43,37 @@ T["Resume"]["restores a saved HTTP session with the default picker"] = function(
   h.eq("Restore Session", result.prompt)
 end
 
+T["Resume"]["passes the selected ACP session ID to the connection"] = function()
+  local session_id = child.lua([[
+    package.loaded["codecompanion.providers.slash_commands.picker"] = {
+      build_list_pickers = function(opts)
+        return {
+          test_provider = function(command)
+            opts.output(command, opts.items()[1])
+          end,
+        }
+      end,
+    }
+    package.loaded["codecompanion.interactions.chat.slash_commands.builtin.resume"] = nil
+
+    local loaded_session
+    chat.acp_connection = {
+      load_session = function(_, session_id)
+        loaded_session = session_id
+        return false
+      end,
+    }
+
+    local SlashCommand = require("codecompanion.interactions.chat.slash_commands.builtin.resume")
+    SlashCommand.new({ Chat = chat, config = { opts = { provider = "test_provider" } }, context = {} }):resume_acp({
+      acp_sessions = { { sessionId = "acp-session-id", title = "ACP session" } },
+    })
+    return loaded_session
+  ]])
+
+  h.eq("acp-session-id", session_id)
+end
+
 T["Resume"]["uses the configured picker"] = function()
   local loaded_session = child.lua([[
     package.loaded["codecompanion.providers.slash_commands.picker"] = {
